@@ -1,0 +1,149 @@
+import asyncio
+import random
+import os
+from datetime import datetime, time
+from aiogram import Bot, Dispatcher, F
+from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton, FSInputFile
+from aiogram.filters import Command
+from aiogram.fsm.storage.memory import MemoryStorage
+
+TOKEN = "8125631149:AAFnMpcaBagA-ERBjyVITILFm258H288OAw"
+
+LOVE_MESSAGES = [
+    "Евочка, ты моё счастье 💕",
+    "Ты мой мир 🌍",
+    "Солнышко моё ☀️",
+    "Ты самая лучшая 💖",
+    "Я скучаю по тебе 🥺",
+    "Ты делаешь мой день лучше ✨",
+    "Моя радость 🌸",
+    "Люблю тебя бесконечно 💗",
+    "Ты мой воздух 🌬️",
+    "Евочка, ты чудо 🌟",
+    "Моё сердце бьётся ради тебя 💓",
+    "Ты мой смысл жизни 💫",
+    "Самая красивая 🌺",
+    "Ты мой покой и счастье 🕊️",
+    "Без тебя никак 💔❤️",
+    "Ты мой лучик света ✨",
+    "Ты — моя вселенная 🌌",
+    "С тобой тепло 🔥",
+    "Евочка, ты моя сказка 🏰"
+]
+
+YOU_ARE_COMPLIMENTS = [
+    "умничка 🎓",
+    "мой мир 🌍",
+    "моё счастье 💕",
+    "мой воздух 🌬️",
+    "моя радость 🌸",
+    "моё сердце 💗",
+    "мой свет ✨",
+    "моя сказка 🏰",
+    "моя мечта 💫",
+    "моя звёздочка ⭐",
+    "мой покой 🕊️",
+    "моя гордость 💖"
+]
+
+RANDOM_COMPLIMENTS = [
+    "У тебя самая добрая душа 💫",
+    "Ты справляешься с любыми трудностями 💪",
+    "Ты невероятно красивая сегодня 🌺",
+    "Я восхищаюсь твоей силой 💖",
+    "Твоя улыбка лечит 💗",
+    "Ты умная, чуткая, настоящая 🌸",
+    "С тобой хочется становиться лучше ✨",
+    "Ты — лучшее, что случилось в моей жизни 💕",
+    "Ты светишься изнутри 💫",
+]
+
+REMINDER_HOUR = 9
+REMINDER_MINUTE = 0
+user_chat_id = None
+
+bot = Bot(token=TOKEN)
+dp = Dispatcher(storage=MemoryStorage())
+
+
+def get_main_keyboard():
+    buttons = [
+        [KeyboardButton(text="📸 Фото самой красивой девушки")],
+        [KeyboardButton(text="✨ Ты — это...")],
+        [KeyboardButton(text="💖 НАЖМИ")],
+        [KeyboardButton(text="🎲 НАЖМИ2")]
+    ]
+    return ReplyKeyboardMarkup(keyboard=buttons, resize_keyboard=True)
+
+
+@dp.message(Command("start"))
+async def cmd_start(message: Message):
+    global user_chat_id
+    user_chat_id = message.chat.id
+    await message.answer(
+        "✨ Привет, Евочка! ✨\n\n"
+        "Я твой личный бот 💕\n"
+        "Жми на кнопки — я буду радовать тебя 💖",
+        reply_markup=get_main_keyboard()
+    )
+
+
+@dp.message(F.text)
+async def handle_messages(message: Message):
+    text = message.text.strip()
+
+    if text == "📸 Фото самой красивой девушки":
+        try:
+            photos = os.listdir("images")
+            if photos:
+                random_photo = random.choice(photos)
+                photo = FSInputFile(f"images/{random_photo}")
+                await message.answer_photo(photo, caption="🌺 Самая красивая!!! 🌺")
+            else:
+                await message.answer("📸 Добавь фото в папку images/")
+        except:
+            await message.answer("📸 Скоро добавлю фото!")
+
+    elif text == "✨ Ты — это...":
+        compliment = random.choice(YOU_ARE_COMPLIMENTS)
+        await message.answer(f"✨ Ты — {compliment}")
+
+    elif text == "💖 НАЖМИ":
+        await message.answer("💖 Я ТЕБЯ ЛЮБЛЮ ЗВЕЗДОЧКА ⭐")
+
+    elif text == "🎲 НАЖМИ2":
+        compliment = random.choice(RANDOM_COMPLIMENTS)
+        await message.answer(f"🎲 {compliment}")
+
+    else:
+        reply = random.choice(LOVE_MESSAGES)
+        await message.answer(reply)
+
+
+async def daily_reminder():
+    global user_chat_id
+    daily_reminders = [
+        "☀️ Доброе утро, Евочка! Помни: ты самая лучшая 💖",
+        "🌸 Ты со всем справишься сегодня!",
+        "💫 Ты делаешь мир лучше просто тем, что ты есть",
+        "🌺 Улыбнись — ты прекрасна!",
+    ]
+    while True:
+        now = datetime.now()
+        target = datetime.combine(now.date(), time(REMINDER_HOUR, REMINDER_MINUTE))
+        if now > target:
+            from datetime import timedelta
+            target += timedelta(days=1)
+        await asyncio.sleep((target - now).total_seconds())
+        if user_chat_id:
+            await bot.send_message(user_chat_id, random.choice(daily_reminders))
+
+
+async def main():
+    print("Бот запущен...")
+    asyncio.create_task(daily_reminder())
+    await dp.start_polling(bot)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
